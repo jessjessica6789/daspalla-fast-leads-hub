@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 TODAY = datetime.datetime.now(IST).date().isoformat()
+TODAY_DISPLAY = datetime.datetime.now(IST).strftime("%d %B %Y").lstrip("0")
 COLS = "slug category service locality town pincode landmark price_range turnaround phone whatsapp faq_q faq_a".split()
 RESERVED = {"area", "pincode", "category", "index"}
 
@@ -66,7 +67,8 @@ var $=function(s){return document.querySelector(s)},E=window.EMPIRE||{},D=docume
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 var today=new Date(Date.now()+19800000).toISOString().slice(0,10);
-document.querySelectorAll('.live-date').forEach(function(n){n.textContent=today});
+var displayDate=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date());
+document.querySelectorAll('.live-date').forEach(function(n){n.textContent=displayDate});
 document.querySelectorAll('script[type="application/ld+json"]').forEach(function(s){
  try{var j=JSON.parse(s.textContent);if(j.dateModified){j.dateModified=today;s.textContent=JSON.stringify(j)}}catch(e){}});
 D.dataset.theme=get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -136,7 +138,7 @@ def page(path, title, desc, h1, answer, body, crumbs, faq, tel, locality="Daspal
 <link rel="stylesheet" href="/style.css?v={ver}">{schema}</head><body>
 <header><a href="/"><b>Daspalla Services Hub</b></a><button id="theme" aria-label="Toggle theme">🌓</button></header>
 <main><small>{nav}</small><h1>{E(h1)}</h1>
-<div class="card"><b>Quick answer:</b> {E(answer)}<br><small>Today: <span class="live-date">{TODAY}</span></small><br><b id="slots" hidden></b></div>
+<div class="card"><b>Quick answer:</b> {E(answer)}<br><small>Page Updated Today: <span class="live-date">{TODAY_DISPLAY}</span></small><br><b id="slots" hidden></b></div>
 {body}
 <section class="card" id="empire-sponsor-slot"><b>⚠️ ONLY 1 EXCLUSIVE PARTNER SPOT LEFT FOR DASPALLA</b>
 <p>Shop owners, mechanics and contractors: rent this top spot.</p>
@@ -271,3 +273,24 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# GSC_VERIFY_ALL_HTML
+from pathlib import Path as _GSCPath
+_GSC_TOKEN = "bNEd929pKWnv3eiyLRpK56n4W0SSEIggL_geAzB2jk4"
+_GSC_TAG = '<meta name="google-site-verification" content="' + _GSC_TOKEN + '">'
+_GSC_ROOT = _GSCPath("dist")
+if _GSC_ROOT.exists():
+    _GSC_COUNT = 0
+    for _GSC_FILE in _GSC_ROOT.rglob("*.html"):
+        _GSC_HTML = _GSC_FILE.read_text(encoding="utf-8")
+        if _GSC_TOKEN not in _GSC_HTML:
+            _GSC_HEAD = _GSC_HTML.lower().find("<head")
+            if _GSC_HEAD >= 0:
+                _GSC_END = _GSC_HTML.find(">", _GSC_HEAD)
+                if _GSC_END >= 0:
+                    _GSC_HTML = _GSC_HTML[:_GSC_END + 1] + _GSC_TAG + _GSC_HTML[_GSC_END + 1:]
+                    _GSC_FILE.write_text(_GSC_HTML, encoding="utf-8")
+        if _GSC_TOKEN in _GSC_HTML:
+            _GSC_COUNT += 1
+    print("[GSC] Verification tag present in", _GSC_COUNT, "HTML pages")
